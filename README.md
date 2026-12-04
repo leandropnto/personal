@@ -87,6 +87,29 @@ Os testes de feature usam a conexão do `.env` e criam um banco de teste separad
 
 ## Produção
 
+Para verificar o projeto, compilar e gerar um pacote para Linux AMD64:
+
+```sh
+./scripts/build-production.sh
+```
+
+O script instala as dependências com `npm ci --include=dev`, verifica TypeScript, lint e `go vet`, gera os assets e compila o Go com CGO desativado. Para incluir os testes completos com PostgreSQL, adicione `--test`.
+
+```sh
+# Servidor Linux ARM64
+./scripts/build-production.sh --arch arm64
+
+# Reutilizar as dependências locais já instaladas
+./scripts/build-production.sh --skip-install
+
+# Ver todas as opções
+./scripts/build-production.sh --help
+```
+
+O resultado fica em `dist/my-personal-linux-amd64.tar.gz`, acompanhado de um checksum SHA-256. O pacote contém `app`, `public/`, pastas vazias de `storage/`, um `.env.example` de produção e instruções em `DEPLOY.md`. Credenciais locais, uploads, logs, sessões e `public/hot` não são incluídos. O script prepara o pacote; as migrations e a criação do administrador são executadas no servidor.
+
+Para fazer o build manualmente:
+
 ```sh
 npm run build
 go build -o app .
