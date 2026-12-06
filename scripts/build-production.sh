@@ -152,6 +152,9 @@ cp .env.example .env
 
 Gere a APP_KEY apenas na primeira instalação e preserve-a nos próximos deploys.
 Mantenha a pasta storage/ com permissão de escrita para o usuário da aplicação.
+As fotos dos profissionais ficam em storage/app/public; preserve essa pasta
+entre deploys. Em instâncias com disco efêmero ou múltiplos servidores,
+configure um bucket público para o disco public antes de gerar o build.
 Configure HTTPS no proxy reverso e mantenha ./app sob um gerenciador de serviços.
 Em containers, configure SERVER_HOST=0.0.0.0 se precisar receber conexões externas.
 Se usar um proxy, configure os endereços confiáveis em bootstrap/app.go antes do build.
