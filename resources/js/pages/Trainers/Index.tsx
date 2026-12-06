@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Empty } from '@/components/Fields';
+import TrainerAvatar from '@/components/TrainerAvatar';
 import AppLayout from '@/layouts/AppLayout';
 import type { SharedProps, Trainer } from '@/types/personal';
 
@@ -34,13 +35,7 @@ export default function Index({ trainers }: { trainers: Trainer[] }) {
                     {trainers.map((trainer) => (
                         <article className="trainer-card" key={trainer.id}>
                             <div className="trainer-card-top">
-                                <span className="large-avatar">
-                                    {trainer.name
-                                        .split(' ')
-                                        .slice(0, 2)
-                                        .map((name) => name[0])
-                                        .join('')}
-                                </span>
+                                <TrainerAvatar name={trainer.name} photoURL={trainer.photo_url} />
                                 <span className="badge">TREINADOR</span>
                             </div>
                             <h2>{trainer.name}</h2>

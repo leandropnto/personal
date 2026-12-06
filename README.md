@@ -45,6 +45,16 @@ As migrations originais permanecem intactas. Uma nova migration adiciona as tabe
 
 Cadastros de alunos e treinadores são independentes das contas de acesso. O aluno registra nome, e-mail, telefone, sexo, nascimento, peso, altura e observações. A interface recebe peso em kg e altura em cm; a persistência usa gramas e milímetros inteiros.
 
+## Foto do profissional
+
+O administrador pode adicionar uma foto opcional ao cadastrar ou editar um treinador, substituir a imagem ou remover a foto atual. São aceitos JPG, PNG e WebP de até 2 MB, com validação do conteúdo pelo framework.
+
+As fotos usam a API `storage` do Laravel e o disco nomeado `public`. Localmente, ficam em `storage/app/public/trainers/photos/`, com nomes aleatórios gerados por `Upload.Store`. O banco guarda somente `photo_path`; as URLs são geradas por `storage.Use("public").URL`. O Laravel serve os arquivos em `/storage`, sem precisar criar um link simbólico.
+
+Ao editar sem enviar uma imagem, a foto é mantida. A substituição ou remoção apaga a imagem anterior depois da confirmação da transação. Se o cadastro falhar depois do upload, o novo arquivo é removido.
+
+Em produção, preserve `storage/app/public` entre deploys e use um volume persistente para armazenamento local. Em ambientes com múltiplas instâncias ou discos efêmeros, configure armazenamento de objetos para o disco `public`. No Laravel Cloud, associe um bucket público com o nome `public`; o framework substitui o disco local e as fotos continuam usando a mesma API. Para serviços compatíveis com S3, configure o disco `public` com `config.S3Disk` em `bootstrap/app.go`, incluindo o bucket e sua URL pública.
+
 ## Regras da agenda
 
 - A jornada e os serviços são configurados por treinador e data, sem recorrência semanal.

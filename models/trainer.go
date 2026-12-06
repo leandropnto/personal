@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/model"
+	"go.laravel.com/storage"
 )
 
 type Trainer struct {
@@ -13,8 +14,23 @@ type Trainer struct {
 	Name      string    `json:"name"`
 	Email     string    `json:"email"`
 	Phone     *string   `json:"phone"`
+	PhotoPath *string   `json:"-"`
+	PhotoURL  *string   `json:"photo_url" db:"-"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func (t *Trainer) LoadPhotoURL(ctx context.Context) error {
+	t.PhotoURL = nil
+	if t.PhotoPath == nil {
+		return nil
+	}
+	url, err := storage.Use("public").URL(ctx, *t.PhotoPath)
+	if err != nil {
+		return err
+	}
+	t.PhotoURL = &url
+	return nil
 }
 
 type SupportTrainer struct {
@@ -75,5 +91,14 @@ func VisibleTrainers(ctx context.Context, user *User) ([]Trainer, error) {
 	default:
 		return []Trainer{}, nil
 	}
-	return query.Get(ctx)
+	trainers, err := query.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range trainers {
+		if err := trainers[i].LoadPhotoURL(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return trainers, nil
 }

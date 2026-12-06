@@ -37,6 +37,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := trainer.LoadPhotoURL(r); err != nil {
+		return web.Fail(err)
+	}
 	workDate, err := date.Parse(r.PathValue("date"))
 	if err != nil || workDate.Year < 1 {
 		return web.Abort(404)

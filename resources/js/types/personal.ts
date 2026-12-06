@@ -18,9 +18,10 @@ export interface Trainer {
     name: string;
     email: string;
     phone: string | null;
+    photo_url: string | null;
 }
 
-export interface Student extends Omit<Trainer, 'phone'> {
+export interface Student extends Omit<Trainer, 'phone' | 'photo_url'> {
     phone: string;
     sex: string;
     birth_date: string;

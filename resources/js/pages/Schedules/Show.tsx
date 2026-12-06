@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Empty, Errors, Field } from '@/components/Fields';
+import TrainerAvatar from '@/components/TrainerAvatar';
 import AppLayout from '@/layouts/AppLayout';
 import {
     clock,
@@ -44,9 +45,12 @@ export default function Show(props: Props) {
             title={trainer.name}
             description="Agenda de atendimentos"
             action={
-                <Link href="/schedule" className="button secondary">
-                    ← Outra agenda
-                </Link>
+                <div className="trainer-heading-actions">
+                    <TrainerAvatar name={trainer.name} photoURL={trainer.photo_url} />
+                    <Link href="/schedule" className="button secondary">
+                        ← Outra agenda
+                    </Link>
+                </div>
             }
         >
             <div className="date-bar">

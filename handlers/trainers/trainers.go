@@ -1,6 +1,8 @@
 package trainers
 
 import (
+	"net/url"
+
 	"github.com/google/uuid"
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -9,17 +11,20 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
-	"net/url"
 
+	"app/actions"
+	"app/handlers"
 	"app/models"
 )
 
 type Input struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Email   string  `json:"email"`
-	Phone   *string `json:"phone"`
-	trainer *models.Trainer
+	ID          string      `json:"id"`
+	Name        string      `json:"name"`
+	Email       string      `json:"email"`
+	Phone       *string     `json:"phone"`
+	Photo       *web.Upload `json:"photo"`
+	RemovePhoto bool        `json:"remove_photo"`
+	trainer     *models.Trainer
 }
 
 func (f *Input) Rules() validation.Rules {
@@ -32,6 +37,7 @@ func (f *Input) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), unique),
 		rule.Field(&f.Phone, rule.Max(255)),
+		rule.Field(&f.Photo, rule.Image, rule.Mimes("jpg", "jpeg", "png", "webp"), rule.Max(2048)),
 	)
 }
 
@@ -62,6 +68,9 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if r.WantsJSON() {
+		if err := trainer.LoadPhotoURL(r); err != nil {
+			return web.Fail(err)
+		}
 		return web.JSON(trainer)
 	}
 	return web.Redirect("/schedule?trainer=" + url.QueryEscape(trainer.ID))
@@ -79,13 +88,17 @@ func Store(r *web.Request) *web.Response {
 		form.ID = uuid.NewString()
 	}
 	trainer := models.Trainer{ID: form.ID, Name: form.Name, Email: form.Email, Phone: form.Phone}
-	if err := model.Create(r, &trainer); err != nil {
+	trainer, err = actions.CreateTrainer(r, trainer, form.Photo)
+	if err != nil {
 		if db.IsUniqueViolation(err) {
 			return web.Invalid("email", "ID ou e-mail já cadastrado.")
 		}
 		return web.Fail(err)
 	}
 	if r.WantsJSON() {
+		if err := trainer.LoadPhotoURL(r); err != nil {
+			return web.Fail(err)
+		}
 		return web.JSON(trainer).WithStatus(201)
 	}
 	inertia.Flash(r, "success", "Treinador cadastrado.")
@@ -98,6 +111,9 @@ func Edit(r *web.Request) *web.Response {
 	}
 	trainer, err := model.FromRoute[models.Trainer](r, "trainer")
 	if err != nil {
+		return web.Fail(err)
+	}
+	if err := trainer.LoadPhotoURL(r); err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Trainers/Form", inertia.Props{"trainer": trainer})
@@ -116,13 +132,17 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	trainer.Name, trainer.Email, trainer.Phone = form.Name, form.Email, form.Phone
-	if err := model.Save(r, &trainer); err != nil {
+	trainer, err = actions.UpdateTrainer(r, trainer, form.Photo, form.RemovePhoto)
+	if err != nil {
 		if db.IsUniqueViolation(err) {
 			return web.Invalid("email", "E-mail já cadastrado.")
 		}
-		return web.Fail(err)
+		return handlers.Fail(r, err)
 	}
 	if r.WantsJSON() {
+		if err := trainer.LoadPhotoURL(r); err != nil {
+			return web.Fail(err)
+		}
 		return web.JSON(trainer)
 	}
 	inertia.Flash(r, "success", "Treinador atualizado.")
