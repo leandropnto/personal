@@ -5,8 +5,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -14,49 +12,29 @@ import (
 	"app/models"
 )
 
-type Input struct {
-	StudentID string `json:"student_id"`
-	ServiceID string `json:"service_id"`
-	Start     string `json:"start"`
-}
-
-func (f *Input) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.StudentID, rule.Max(255)),
-		rule.Field(&f.ServiceID, rule.Required, rule.Max(255)),
-		rule.Field(&f.Start, rule.Required, rule.DateFormat("15:04")),
-	)
-}
-
 func Store(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.BookSession()); err != nil {
 		return web.Fail(err)
 	}
-	form, err := r.Validate[Input]()
+	form, err := r.Validate[actions.BookingInput]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	user := models.CurrentUser(r)
-	if user.Role == models.StudentRole {
-		if form.StudentID != "" {
-			return web.Invalid("student_id", "A reserva usa o aluno da sua conta.")
-		}
-		form.StudentID = *user.StudentID
+
+	workDate, err := actions.PrepareBooking(r, &form)
+	if err != nil {
+		return web.Fail(err)
 	}
-	if form.StudentID == "" {
-		return web.Invalid("student_id", "Escolha o aluno.")
-	}
-	workDate, err := date.Parse(r.PathValue("date"))
-	if err != nil || workDate.Year < 1 {
-		return web.Abort(404)
-	}
-	booking, err := actions.Reserve(r, r.PathValue("trainer"), workDate, form.StudentID, form.ServiceID, form.Start)
+
+	booking, err := actions.Reserve(r, r.PathValue("trainer"), *workDate, form.StudentID, form.ServiceID, form.Start)
 	if err != nil {
 		return handlers.Fail(r, err)
 	}
+
 	if r.WantsJSON() {
 		return web.JSON(booking).WithStatus(201)
 	}
+
 	inertia.Flash(r, "success", "Sessão reservada.")
 	return web.Redirect("/trainers/" + r.PathValue("trainer") + "/schedule/" + workDate.String())
 }
